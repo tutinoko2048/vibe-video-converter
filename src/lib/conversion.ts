@@ -9,17 +9,32 @@ import {
   WebMOutputFormat,
   MovOutputFormat,
   MkvOutputFormat,
+  Mp3OutputFormat,
+  WavOutputFormat,
+  QUALITY_VERY_LOW,
   QUALITY_LOW,
   QUALITY_MEDIUM,
   QUALITY_HIGH,
+  QUALITY_VERY_HIGH,
 } from 'mediabunny';
 import type { ConversionConfig, ConversionResult, OutputFormat } from '../state/types';
+import { isAudioOnlyFormat } from '../state/types';
 
-const formatFactories: Record<OutputFormat, () => Mp4OutputFormat | WebMOutputFormat | MovOutputFormat | MkvOutputFormat> = {
+type AnyOutputFormat =
+  | Mp4OutputFormat
+  | WebMOutputFormat
+  | MovOutputFormat
+  | MkvOutputFormat
+  | Mp3OutputFormat
+  | WavOutputFormat;
+
+const formatFactories: Record<OutputFormat, () => AnyOutputFormat> = {
   mp4: () => new Mp4OutputFormat(),
   webm: () => new WebMOutputFormat(),
   mov: () => new MovOutputFormat(),
   mkv: () => new MkvOutputFormat(),
+  mp3: () => new Mp3OutputFormat(),
+  wav: () => new WavOutputFormat(),
 };
 
 const mimeTypes: Record<OutputFormat, string> = {
@@ -27,19 +42,32 @@ const mimeTypes: Record<OutputFormat, string> = {
   webm: 'video/webm',
   mov: 'video/quicktime',
   mkv: 'video/x-matroska',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
 };
 
 const resolutionHeights: Record<string, number | undefined> = {
   original: undefined,
+  '4k': 2160,
   '1080p': 1080,
   '720p': 720,
   '480p': 480,
+  '360p': 360,
+};
+
+const frameRateValues: Record<string, number | undefined> = {
+  original: undefined,
+  '24': 24,
+  '30': 30,
+  '60': 60,
 };
 
 const bitrateValues = {
+  'very-high': QUALITY_VERY_HIGH,
   high: QUALITY_HIGH,
   medium: QUALITY_MEDIUM,
   low: QUALITY_LOW,
+  'very-low': QUALITY_VERY_LOW,
   auto: undefined,
 } as const;
 
@@ -68,22 +96,30 @@ export async function runConversion(
     target: new BufferTarget(),
   });
 
+  const audioOnly = isAudioOnlyFormat(config.outputFormat);
   const targetHeight = resolutionHeights[config.resolution];
+  const frameRateValue = frameRateValues[config.frameRate];
   const bitrateValue = bitrateValues[config.bitrate as keyof typeof bitrateValues];
 
-  const videoOptions =
-    targetHeight !== undefined || bitrateValue !== undefined
-      ? {
-          ...(targetHeight !== undefined ? { height: targetHeight } : {}),
-          ...(bitrateValue !== undefined ? { bitrate: bitrateValue } : {}),
-        }
-      : undefined;
+  const videoOptions = audioOnly
+    ? { discard: true as const }
+    : Object.keys({
+        ...(targetHeight !== undefined ? { height: targetHeight } : {}),
+        ...(bitrateValue !== undefined ? { bitrate: bitrateValue } : {}),
+        ...(frameRateValue !== undefined ? { frameRate: frameRateValue } : {}),
+      }).length > 0
+    ? {
+        ...(targetHeight !== undefined ? { height: targetHeight } : {}),
+        ...(bitrateValue !== undefined ? { bitrate: bitrateValue } : {}),
+        ...(frameRateValue !== undefined ? { frameRate: frameRateValue } : {}),
+      }
+    : undefined;
 
-  const audioOptions = config.includeAudio
-    ? bitrateValue !== undefined
-      ? { bitrate: bitrateValue }
-      : {}
-    : { discard: true as const };
+  const audioOptions = !audioOnly && !config.includeAudio
+    ? { discard: true as const }
+    : bitrateValue !== undefined
+    ? { bitrate: bitrateValue }
+    : {};
 
   const conversion = await Conversion.init({
     input,
@@ -127,11 +163,7 @@ export async function runConversion(
 
   input.dispose();
 
-  return {
-    blob,
-    downloadUrl,
-    fileSize: blob.size,
-  };
+  return { blob, downloadUrl, fileSize: blob.size };
 }
 
 export async function cancelConversion(): Promise<void> {

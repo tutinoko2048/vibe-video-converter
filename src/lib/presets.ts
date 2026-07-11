@@ -46,6 +46,7 @@ export function getDefaultConfig(
         outputFormat: targetFormat,
         resolution: 'original',
         bitrate: 'medium',
+        frameRate: 'original',
         includeAudio: true,
       };
     case 'compress':
@@ -54,6 +55,7 @@ export function getDefaultConfig(
         outputFormat: targetFormat,
         resolution: '720p',
         bitrate: 'low',
+        frameRate: 'original',
         includeAudio: true,
       };
     case 'format-only':
@@ -62,6 +64,7 @@ export function getDefaultConfig(
         outputFormat: targetFormat,
         resolution: 'original',
         bitrate: 'auto',
+        frameRate: 'original',
         includeAudio: true,
       };
     case 'custom':
@@ -70,6 +73,7 @@ export function getDefaultConfig(
         outputFormat: originalFormat,
         resolution: 'original',
         bitrate: 'medium',
+        frameRate: 'original',
         includeAudio: true,
       };
   }
@@ -77,9 +81,10 @@ export function getDefaultConfig(
 
 export function guessTargetFormat(fileName: string): OutputFormat {
   const ext = fileName.split('.').pop()?.toLowerCase();
-  // Suggest opposite format for common cases
   if (ext === 'mp4' || ext === 'mov') return 'webm';
   if (ext === 'webm') return 'mp4';
+  if (ext === 'mp3') return 'wav';
+  if (ext === 'wav' || ext === 'flac' || ext === 'ogg') return 'mp3';
   return 'mp4';
 }
 
@@ -88,5 +93,7 @@ export function getSourceFormat(fileName: string): OutputFormat {
   if (ext === 'webm') return 'webm';
   if (ext === 'mov') return 'mov';
   if (ext === 'mkv') return 'mkv';
+  if (ext === 'mp3') return 'mp3';
+  if (ext === 'wav') return 'wav';
   return 'mp4';
 }

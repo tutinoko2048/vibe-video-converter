@@ -1,4 +1,5 @@
 import type { FileMeta, ConversionConfig, ConversionResult } from '../state/types';
+import { isAudioOnlyFormat } from '../state/types';
 import { formatBytes } from '../lib/formatMeta';
 import { buildDownloadFileName } from '../lib/conversion';
 
@@ -16,6 +17,7 @@ export function DoneScreen({ file, meta, config, result, onReconfigure, onReset 
   const resultSize = result.fileSize;
   const reductionPct = Math.round((1 - resultSize / originalSize) * 100);
   const isLarger = resultSize > originalSize;
+  const audioOnly = isAudioOnlyFormat(config.outputFormat);
 
   const downloadName = buildDownloadFileName(file.name, config.outputFormat);
 
@@ -59,11 +61,18 @@ export function DoneScreen({ file, meta, config, result, onReconfigure, onReset 
                     </span>
                   }
                 />
-                {meta.width && meta.height && (
+                {!audioOnly && meta.width && meta.height && (
                   <CompareRow
                     label="解像度"
                     before={`${meta.width}×${meta.height}`}
                     after={config.resolution === 'original' ? `${meta.width}×${meta.height}` : config.resolution}
+                  />
+                )}
+                {!audioOnly && config.frameRate !== 'original' && (
+                  <CompareRow
+                    label="フレームレート"
+                    before="元のまま"
+                    after={`${config.frameRate} fps`}
                   />
                 )}
                 <CompareRow
@@ -76,14 +85,22 @@ export function DoneScreen({ file, meta, config, result, onReconfigure, onReset 
           </div>
         </div>
 
-        {/* Video preview */}
+        {/* Preview — video or audio */}
         <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 mb-6">
           <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">プレビュー</h2>
-          <video
-            src={result.downloadUrl}
-            controls
-            className="w-full rounded-xl bg-black max-h-64"
-          />
+          {audioOnly ? (
+            <audio
+              src={result.downloadUrl}
+              controls
+              className="w-full"
+            />
+          ) : (
+            <video
+              src={result.downloadUrl}
+              controls
+              className="w-full rounded-xl bg-black max-h-64"
+            />
+          )}
         </div>
 
         {/* Download button */}

@@ -5,12 +5,18 @@ interface UploadScreenProps {
   onFileSelect: (file: File) => void;
 }
 
-const ACCEPTED_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska', 'video/avi'];
-const ACCEPTED_EXTENSIONS = ['.mp4', '.mov', '.webm', '.mkv'];
+const ACCEPTED_VIDEO_EXTS = ['.mp4', '.mov', '.webm', '.mkv'];
+const ACCEPTED_AUDIO_EXTS = ['.mp3', '.wav', '.ogg', '.flac', '.aac', '.m4a'];
+const ACCEPTED_EXTENSIONS = [...ACCEPTED_VIDEO_EXTS, ...ACCEPTED_AUDIO_EXTS];
+
+const ACCEPTED_MIME_TYPES = [
+  'video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska',
+  'audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/flac', 'audio/aac', 'audio/mp4',
+];
 
 function isValidFile(file: File): boolean {
   const ext = '.' + file.name.split('.').pop()?.toLowerCase();
-  return ACCEPTED_TYPES.includes(file.type) || ACCEPTED_EXTENSIONS.includes(ext);
+  return ACCEPTED_MIME_TYPES.includes(file.type) || ACCEPTED_EXTENSIONS.includes(ext);
 }
 
 export function UploadScreen({ onFileSelect }: UploadScreenProps) {
@@ -22,7 +28,7 @@ export function UploadScreen({ onFileSelect }: UploadScreenProps) {
   const handleFile = useCallback(
     (file: File) => {
       if (!isValidFile(file)) {
-        setError('非対応のファイル形式です。mp4 / mov / webm / mkv をお試しください');
+        setError('非対応のファイル形式です。mp4 / mov / webm / mkv / mp3 / wav などをお試しください');
         return;
       }
       setError(null);
@@ -51,7 +57,6 @@ export function UploadScreen({ onFileSelect }: UploadScreenProps) {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) handleFile(file);
-    // Reset input so the same file can be selected again
     e.target.value = '';
   };
 
@@ -120,7 +125,12 @@ export function UploadScreen({ onFileSelect }: UploadScreenProps) {
             {isDragging ? 'ここにドロップ' : 'ファイルをドロップ、またはクリックして選択'}
           </p>
           <p className="text-gray-500 text-sm">
-            対応形式: <span className="text-gray-400 font-mono">mp4 / mov / webm / mkv</span>
+            動画:{' '}
+            <span className="text-gray-400 font-mono">mp4 / mov / webm / mkv</span>
+          </p>
+          <p className="text-gray-500 text-sm mt-1">
+            音声:{' '}
+            <span className="text-gray-400 font-mono">mp3 / wav / ogg / flac / aac</span>
           </p>
         </div>
 
@@ -137,7 +147,7 @@ export function UploadScreen({ onFileSelect }: UploadScreenProps) {
           {[
             { icon: '⚡', label: 'ブラウザ完結', desc: 'WebCodecs APIを使用' },
             { icon: '🔒', label: 'プライバシー保護', desc: 'データは端末外に出ない' },
-            { icon: '🎛️', label: '柔軟な設定', desc: 'プリセット＋カスタム対応' },
+            { icon: '🎛️', label: '柔軟な設定', desc: '動画・音声の変換に対応' },
           ].map((f) => (
             <div key={f.label} className="bg-gray-900 rounded-xl p-4 border border-gray-800">
               <div className="text-2xl mb-2">{f.icon}</div>

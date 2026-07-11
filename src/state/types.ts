@@ -1,13 +1,22 @@
-export type OutputFormat = 'mp4' | 'webm' | 'mov' | 'mkv';
-export type Resolution = 'original' | '1080p' | '720p' | '480p';
-export type BitrateLevel = 'auto' | 'high' | 'medium' | 'low';
+export type OutputFormat = 'mp4' | 'webm' | 'mov' | 'mkv' | 'mp3' | 'wav';
+export type Resolution = 'original' | '4k' | '1080p' | '720p' | '480p' | '360p';
+export type BitrateLevel = 'auto' | 'very-high' | 'high' | 'medium' | 'low' | 'very-low';
+export type FrameRate = 'original' | '24' | '30' | '60';
 export type PresetId = 'lightweight' | 'compress' | 'format-only' | 'custom';
+
+export const VIDEO_FORMATS: OutputFormat[] = ['mp4', 'webm', 'mov', 'mkv'];
+export const AUDIO_ONLY_FORMATS: OutputFormat[] = ['mp3', 'wav'];
+
+export function isAudioOnlyFormat(format: OutputFormat): boolean {
+  return AUDIO_ONLY_FORMATS.includes(format);
+}
 
 export interface ConversionConfig {
   preset: PresetId;
   outputFormat: OutputFormat;
   resolution: Resolution;
   bitrate: BitrateLevel;
+  frameRate: FrameRate;
   includeAudio: boolean;
 }
 
